@@ -1,4 +1,4 @@
-name: Build APK gradle8.13
+name: Build APK g8.13
 on:
   push:
   workflow_dispatch:
