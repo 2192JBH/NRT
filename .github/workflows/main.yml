@@ -4,6 +4,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: read
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -22,10 +26,20 @@ jobs:
         with:
           gradle-version: 8.13
 
-      - name: SDK 라이선스 동의
-        run: yes | "$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)" --licenses || true
+      - name: SDK, NDK, ALSA, Rust 준비
+        run: |
+          SDKMANAGER="$(ls -d $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "ndk;27.0.12077973" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.0.12077973" >> "$GITHUB_ENV"
+          sudo apt-get update -qq
+          sudo apt-get install -y libasound2-dev pkg-config
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
 
       - name: APK 빌드
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           SETTINGS=$(find app_project -name 'settings.gradle*' | head -1)
           test -n "$SETTINGS" || { echo "settings.gradle 없음"; exit 1; }
